@@ -1,0 +1,54 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 主数据表
+model model_data {
+  id         String   @id @db.VarChar(32)
+  country    String   @db.VarChar(100)
+  id_card    String   @db.VarChar(50)
+  phone      String?  @db.VarChar(32)
+  name       String?  @db.VarChar(100)
+  model_type String   @db.VarChar(100)
+  data_value String?  @db.VarChar(100)
+  upload_time DateTime @db.Timestamp(6)
+  source     String?  @db.VarChar(32)
+
+  // -- 索引定义 --
+  // 为了 ON CONFLICT (id_card, model_type) 能高效工作，必须定义唯一索引
+  @@unique([id_card, model_type], name: "idx_model_data_unique_card_type")
+
+  // 其他现有索引的映射
+  @@index([id_card], name: "id_card_index")
+  @@index([model_type, country, id_card, phone], name: "idx_model_query")
+}
+
+// 归档数据表
+model model_data_archive {
+  id           String   @id @db.VarChar(32)
+  country      String   @db.VarChar(100)
+  id_card      String   @db.VarChar(50)
+  phone        String   @db.VarChar(20) 
+  name         String?  @db.VarChar(100)
+  model_type   String   @db.VarChar(20) 
+  data_value   String?  @db.VarChar(100)
+  upload_time  DateTime @db.Timestamp(6)
+  archive_time DateTime @db.Timestamp(6)
+  source       String?  @db.VarChar(32)
+
+  // -- 索引定义 --
+  @@index([model_type, country, id_card, phone], name: "idx_model_archive_query")
+  @@index([archive_time], name: "idx_model_archive_time")
+}
