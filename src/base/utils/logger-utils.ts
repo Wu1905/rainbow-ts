@@ -72,6 +72,11 @@ class DailyLogger {
         return `,"time":"${iso}+8"`;
       },
       level: config.level,
+      formatters: {
+        level: (label) => {
+          return { level: label };
+        },
+      },
     }, stream);
   }
 

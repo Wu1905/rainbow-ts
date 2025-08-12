@@ -47,7 +47,7 @@ app.post('/rainbow/process-aid-data', routeOptions, async (request: FastifyReque
       request.raw,
       fs.createWriteStream(tempFilePath)
     );
-    
+
     logger.info(`Successfully saved request body to ${tempFilePath}`);
 
     // 4. 调用 Service 层处理文件
@@ -81,12 +81,13 @@ app.post('/rainbow/process-aid-data', routeOptions, async (request: FastifyReque
 
   } catch (error: any) {
     // 这个 catch 块主要捕获流处理或锁设置阶段的错误
-    logger.error('An error occurred during initial request handling. Releasing lock.', { error: error.message });
+    logger.error(error, 'An error occurred during initial request handling (file saving). Releasing lock.');
     appCache.delete(AID_PROCESS_LOCK_KEY);
 
     // 清理可能已创建的临时文件
     if (tempFilePath && fs.existsSync(tempFilePath)) {
       fs.unlinkSync(tempFilePath);
+      logger.info({ tempFile: tempFilePath }, `Cleaned up partially saved temporary file.`);
     }
 
     throw new AppError(error.message || 'An internal server error occurred during request handling.', {
