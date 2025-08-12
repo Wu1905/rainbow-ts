@@ -26,9 +26,8 @@ model model_data {
   upload_time DateTime @db.Timestamp(6)
   source      String?  @db.VarChar(32)
 
-  // -- 索引定义 --
-  // 为了 ON CONFLICT (id_card, model_type) 能高效工作，必须定义唯一索引
-  @@unique([id_card, model_type], name: "idx_model_data_unique_card_type")
+  // 业务唯一性现在由 (国家, 身份证号, 模型类型) 共同决定
+  @@unique([country, id_card, model_type], name: "idx_model_data_unique_country_card_type")
   // 其他现有索引的映射
   @@index([id_card], name: "id_card_index")
   @@index([model_type, country, id_card, phone], name: "idx_model_query")

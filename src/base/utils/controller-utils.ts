@@ -28,8 +28,15 @@ app.addContentTypeParser('text/plain', { parseAs: 'string' }, (req, body, done) 
   done(null, body);
 });
 
-app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (req, body, done) => {
-  done(null, body);
+// 1. 我们为 'application/octet-stream' 添加一个解析器来避免 415 错误。
+// 2. 这个解析器是一个“空操作”。它不读取流（`payload`），而是立即调用 `done(null, null)`。
+//    这告诉 Fastify：“我已经处理了这个 body，结果是 null”，从而阻止 Fastify 
+//    自己去读取和缓冲流。
+// 3. 这样，原始的请求流 `request.raw` (在 Fastify v3 中是 `req.raw`) 就保持完整，
+//    可以在我们的路由处理器中安全地使用。
+app.addContentTypeParser('application/octet-stream', (req, payload, done) => {
+  // 不消耗 payload (流)，直接告诉 Fastify 我们处理完了
+  done(null, null); 
 });
 
 app.register(fastifyCors);

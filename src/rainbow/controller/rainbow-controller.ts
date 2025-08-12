@@ -8,6 +8,7 @@ import os from 'os';
 import path from 'path';
 import { pipeline } from 'stream/promises';
 import { FastifyRequest, FastifyReply } from 'fastify';
+import { Readable } from "stream";
 
 // 幂等性锁的 Key
 const AID_PROCESS_LOCK_KEY = 'lock:process-aid-data';
@@ -40,13 +41,13 @@ app.post('/rainbow/process-aid-data', routeOptions, async (request: FastifyReque
     // request 对象本身就是一个可读流
     tempFilePath = path.join(os.tmpdir(), `aid-upload-${Date.now()}.csv`);
     logger.info(`Receiving raw CSV data, streaming to temporary file: ${tempFilePath}`);
-    
+
     // 使用 pipeline 来安全地处理流，并处理背压
     await pipeline(
-      request.raw, // 使用原始的 Node.js 请求流
+      request.raw,
       fs.createWriteStream(tempFilePath)
     );
-
+    
     logger.info(`Successfully saved request body to ${tempFilePath}`);
 
     // 4. 调用 Service 层处理文件
@@ -71,7 +72,7 @@ app.post('/rainbow/process-aid-data', routeOptions, async (request: FastifyReque
           });
         }
       });
-      
+
     // 5. 立即返回响应给客户端
     // 告诉客户端请求已收到，正在后台处理
     return reply.code(202).send({
@@ -87,7 +88,7 @@ app.post('/rainbow/process-aid-data', routeOptions, async (request: FastifyReque
     if (tempFilePath && fs.existsSync(tempFilePath)) {
       fs.unlinkSync(tempFilePath);
     }
-    
+
     throw new AppError(error.message || 'An internal server error occurred during request handling.', {
       code: error.code || 500,
       cause: error

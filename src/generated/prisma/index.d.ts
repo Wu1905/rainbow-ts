@@ -3228,7 +3228,7 @@ export namespace Prisma {
 
   export type model_dataWhereUniqueInput = Prisma.AtLeast<{
     id?: string
-    idx_model_data_unique_card_type?: model_dataIdx_model_data_unique_card_typeCompoundUniqueInput
+    idx_model_data_unique_country_card_type?: model_dataIdx_model_data_unique_country_card_typeCompoundUniqueInput
     AND?: model_dataWhereInput | model_dataWhereInput[]
     OR?: model_dataWhereInput[]
     NOT?: model_dataWhereInput | model_dataWhereInput[]
@@ -3240,7 +3240,7 @@ export namespace Prisma {
     data_value?: StringNullableFilter<"model_data"> | string | null
     upload_time?: DateTimeFilter<"model_data"> | Date | string
     source?: StringNullableFilter<"model_data"> | string | null
-  }, "id" | "idx_model_data_unique_card_type">
+  }, "id" | "idx_model_data_unique_country_card_type">
 
   export type model_dataOrderByWithAggregationInput = {
     id?: SortOrder
@@ -3570,7 +3570,8 @@ export namespace Prisma {
     nulls?: NullsOrder
   }
 
-  export type model_dataIdx_model_data_unique_card_typeCompoundUniqueInput = {
+  export type model_dataIdx_model_data_unique_country_card_typeCompoundUniqueInput = {
+    country: string
     id_card: string
     model_type: string
   }
