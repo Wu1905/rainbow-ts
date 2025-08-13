@@ -9,7 +9,7 @@ if (!fs.existsSync(logDir)) {
   fs.mkdirSync(logDir, { recursive: true });
 }
 
-const serverName = process.env.SERVER_NAME || 'sms';
+const serverName = process.env.SERVER_NAME || 'rainbow-ts';
 
 const config = {
   compress: process.env.LOG_COMPRESS !== 'false',

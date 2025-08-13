@@ -1,7 +1,7 @@
 {
-  "name": "sms-gateway",
+  "name": "rainbow-ts",
   "version": "1.2.0",
-  "description": "短信网关",
+  "description": "彩虹表工具",
   "main": "src/index.ts",
   "scripts": {
     "prisma": "prisma generate",
