@@ -26,13 +26,13 @@ const routeOptions = {
 app.post('/rainbow/process-aid-data', routeOptions, async (request: FastifyRequest, reply: FastifyReply) => {
   // 1. 检查幂等性锁
   if (appCache.get(AID_PROCESS_LOCK_KEY)) {
-    logger.warn('AID data processing is already running or was recently completed. Request rejected.');
+    logger.warn('AID1 data processing is already running or was recently completed. Request rejected.');
     throw new AppError('Processing already in progress. Please try again in 6 hours if it was successful.', { code: 429 });
   }
 
   // 2. 立即设置锁
   appCache.set(AID_PROCESS_LOCK_KEY, { startTime: new Date() }, 21600);
-  logger.info('Acquired lock for AID data processing.');
+  logger.info('Acquired lock for AID1 data processing.');
 
   let tempFilePath: string | null = null;
 
@@ -55,12 +55,12 @@ app.post('/rainbow/process-aid-data', routeOptions, async (request: FastifyReque
     // 我们立即返回响应，让它在后台处理。这对于长任务是最佳实践。
     processAidDataFile(tempFilePath)
       .then(result => {
-        logger.info('Background AID data processing completed successfully.', result);
+        logger.info('Background AID1 data processing completed successfully.', result);
         // 成功后，锁会自然过期，无需手动删除
       })
       .catch(error => {
         // 如果后台任务失败，我们释放锁，以便重试
-        logger.error('Background AID data processing failed. Releasing lock.', { error: error.message });
+        logger.error('Background AID1 data processing failed. Releasing lock.', { error: error.message });
         appCache.delete(AID_PROCESS_LOCK_KEY);
       })
       .finally(() => {

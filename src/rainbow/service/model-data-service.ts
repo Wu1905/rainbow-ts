@@ -9,9 +9,10 @@ import { processAndSaveAidData } from '@/rainbow/dao/model-data-dao';
  * @param csvFilePath - 本地 CSV 文件路径。
  */
 export async function processAidDataFile(csvFilePath: string) {
+  const source = 'AID1';
   try {
     const result = await processAndSaveAidData(csvFilePath);
-    logger.info({ result }, 'DAO-level data processing transaction completed successfully.');
+    logger.info({ result, source }, 'DAO-level data processing transaction completed successfully.');
     // 可以在成功时也发送一个通知（可选）
     await sendFeishuNotify({
       "详情": "数据源导入任务成功完成。",
@@ -19,7 +20,7 @@ export async function processAidDataFile(csvFilePath: string) {
       "删除记录数": result.deletedCount,
       "更新/插入记录数": result.upsertedCount,
       "完成时间": nowStr(),
-    }, "数据源导入成功通知");
+    }, `数据源${source}导入成功通知`);
     return result;
   } catch (error) {
     try {
@@ -30,12 +31,12 @@ export async function processAidDataFile(csvFilePath: string) {
         "文件名": csvFilePath,
         "时间": nowStr(),
         "错误详情": safeToString(error),
-      }, "【严重告警】数据源导入任务失败");
+      }, `【严重告警】数据源${source}导入任务失败`);
     } catch (feishuError) {
       // 如果连飞书通知都失败了，只能在日志里记录一下
-      logger.error('Failed to send Feishu notification after a primary error.', feishuError);
+      logger.error({ source }, 'Failed to send Feishu notification after a primary error.', feishuError);
     }
-    logger.error('Failed to process AID data file at DAO level.', error);
+    logger.error({ source }, 'Failed to process AID1 data file at DAO level.', error);
     // 向上抛出错误，以便 Controller 可以捕获并处理
     throw error;
   }
