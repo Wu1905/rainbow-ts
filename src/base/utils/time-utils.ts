@@ -35,13 +35,10 @@ export function nowStr(format: string = "YYYY-MM-DD HH:mm:ss", timeZone?: number
 export async function withHeartbeat<T>(
   longPromise: Promise<T>,
   intervalMs: number,
-  taskName: string
+  logCb: () => void
 ): Promise<T> {
   // 启动一个每隔 intervalMs 打印一次日志的定时器
-  const heartbeatTimer = setInterval(() => {
-    logger.info({ task: taskName }, `Task is still running, please wait... (Heartbeat)`);
-  }, intervalMs);
-
+  const heartbeatTimer = setInterval(logCb, intervalMs);
   try {
     // 等待核心任务完成
     return await longPromise;

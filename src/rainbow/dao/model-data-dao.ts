@@ -122,7 +122,9 @@ export async function processAndSaveAidData(csvFilePath: string, source: string 
         SELECT id, country, id_card, phone, name, model_type, data_value, upload_time, source, NOW()
         FROM model_data WHERE source = ${source} ON CONFLICT (id) DO NOTHING;
       `;
-      const archivedCount = await withHeartbeat(archivePromise, 10000, `Archive old data for source: ${source}`);
+      const archivedCount = await withHeartbeat(archivePromise, 10000, () => {
+        log(`Task is still running, please wait... (Heartbeat)`, { task: "Archive old data for source:" });
+      });
       console.timeEnd(`DB Transaction - Archive for source: ${source}`);
       log('Transaction step: Archiving completed.', { phase: 'Stage 2.1: Archiving', count: archivedCount });
 
@@ -130,7 +132,9 @@ export async function processAndSaveAidData(csvFilePath: string, source: string 
       log('Transaction step: Deleting old records...', { phase: 'Stage 2.2: Deleting' });
       console.time(`DB Transaction - Delete for source: ${source}`);
       const deletePromise = tx.$executeRaw`DELETE FROM model_data WHERE source = ${source}`;
-      const deletedCount = await withHeartbeat(deletePromise, 10000, `Delete old data for source: ${source}`);
+      const deletedCount = await withHeartbeat(deletePromise, 10000, () => {
+        log(`Task is still running, please wait... (Heartbeat)`, { task: "Delete old data for source" });
+      });
       console.timeEnd(`DB Transaction - Delete for source: ${source}`);
       log('Transaction step: Deleting completed.', { phase: 'Stage 2.2: Deleting', count: deletedCount });
 
@@ -149,7 +153,9 @@ export async function processAndSaveAidData(csvFilePath: string, source: string 
           name = EXCLUDED.name,
           source = EXCLUDED.source;
       `);
-      const upsertedCount = await withHeartbeat(upsertPromise, 10000, `Upsert new data for source: ${source}`);
+      const upsertedCount = await withHeartbeat(upsertPromise, 10000, () => {
+        log(`Task is still running, please wait... (Heartbeat)`, { task: "Upsert new data for source" });
+      });
       console.timeEnd(`DB Transaction - Upsert for source: ${source}`);
       log('Transaction step: Upserting completed.', { phase: 'Stage 2.3: Upserting', count: upsertedCount });
 
