@@ -22,23 +22,32 @@ export function nowStr(format: string = "YYYY-MM-DD HH:mm:ss", timeZone?: number
  * @param taskName - 在日志中显示的任务名称。
  * @returns 返回与 `longPromise` 相同的结果。
  */
+/**
+ * 执行一个长时间运行的 Promise，并在其执行期间定期打印心跳日志。
+ * 这个版本使用 setInterval 和 clearInterval 来确保心跳在 Promise 完成（无论成功或失败）后
+ * 能够被可靠地清除，从而避免资源泄漏和“僵尸”循环。
+ * 
+ * @param longPromise - 要执行的长时间运行的 Promise。
+ * @param intervalMs - 打印心跳日志的间隔时间（毫秒）。
+ * @param taskName - 在日志中显示的任务名称。
+ * @returns 返回与 `longPromise` 相同的结果。
+ */
 export async function withHeartbeat<T>(
   longPromise: Promise<T>,
   intervalMs: number,
   taskName: string
 ): Promise<T> {
-  // 心跳函数，它会打印日志，然后返回一个在 intervalMs 后才 resolve 的 Promise
-  const heartbeat = async (): Promise<never> => {
-    // 打印日志
+  // 启动一个每隔 intervalMs 打印一次日志的定时器
+  const heartbeatTimer = setInterval(() => {
     logger.info({ task: taskName }, `Task is still running, please wait... (Heartbeat)`);
-    // 等待指定间隔
-    await new Promise(resolve => setTimeout(resolve, intervalMs));
-    // 再次调用自身，形成循环，但通过 Promise.race 控制
-    return heartbeat();
-  };
+  }, intervalMs);
 
-  // 使用 Promise.race 来竞争 longPromise 和 heartbeat
-  // 如果 longPromise 先完成，race会带着结果返回，心跳循环自然终止。
-  // 如果 heartbeat 先完成，它会打印日志并再次发起竞争。
-  return Promise.race([longPromise, heartbeat()]);
+  try {
+    // 等待核心任务完成
+    return await longPromise;
+  } finally {
+    // 无论 longPromise 是成功 (resolve) 还是失败 (reject)，
+    // finally 块都会执行，确保我们清除了定时器。
+    clearInterval(heartbeatTimer);
+  }
 }
