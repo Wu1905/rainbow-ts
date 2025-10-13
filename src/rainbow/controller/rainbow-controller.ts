@@ -12,7 +12,7 @@ import { Readable } from "stream";
 
 // 幂等性锁的 Key
 const AID_PROCESS_LOCK_KEY = 'lock:process-aid-data';
-
+const LOCK_DURATION_SECONDS = 24 * 60 * 60;
 // 我们需要告诉 Fastify 不要自动解析这个路由的 body
 // 而是把原始的请求流暴露给我们
 const routeOptions = {
@@ -22,16 +22,34 @@ const routeOptions = {
   bodyLimit: 500 * 1024 * 1024, // 设置一个合理的 body 大小限制，比如 500MB
 };
 
+type LockInfo = {
+  startTime: number;
+  expireTime: number;
+};
+
 // --- 正确的实现 ---
 app.post('/rainbow/process-aid-data', routeOptions, async (request: FastifyRequest, reply: FastifyReply) => {
   // 1. 检查幂等性锁
-  if (appCache.get(AID_PROCESS_LOCK_KEY)) {
-    logger.warn('AID1 data processing is already running or was recently completed. Request rejected.');
-    throw new AppError('正在处理中. 请等待24小时候尝试.', { code: 429 });
+  const lockInfo = appCache.get(AID_PROCESS_LOCK_KEY) as LockInfo | undefined;
+  if (lockInfo) {
+    const remainingSeconds = Math.round((lockInfo.expireTime - Date.now()) / 1000);
+    if (remainingSeconds > 0) {
+      const hours = Math.floor(remainingSeconds / 3600);
+      const minutes = Math.floor((remainingSeconds % 3600) / 60);
+      const seconds = remainingSeconds % 60;
+      const remainingTimeStr = `${hours}小时${minutes}分钟${seconds}秒`;
+      const message = `任务正在处理中，请在 ${remainingTimeStr} 后再试。`;
+      logger.warn(`请求被拒绝，任务锁定中，剩余时间: ${remainingTimeStr}`);
+      throw new AppError(message, { code: 429 });
+    }
   }
 
   // 2. 立即设置锁, 24小时
-  appCache.set(AID_PROCESS_LOCK_KEY, { startTime: new Date() }, 24 * 60 * 60);
+  // 在缓存中存储更详细的锁信息，以便计算剩余时间
+  appCache.set(AID_PROCESS_LOCK_KEY, {
+    startTime: Date.now(),
+    expireTime: Date.now() + LOCK_DURATION_SECONDS * 1000
+  }, LOCK_DURATION_SECONDS);
   logger.info('Acquired lock for AID1 data processing.');
 
   let tempFilePath: string | null = null;
