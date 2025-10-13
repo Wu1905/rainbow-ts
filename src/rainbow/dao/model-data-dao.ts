@@ -220,7 +220,6 @@ export async function processAndSaveAidData(
     }).catch(err => {
       logger.error({ '错误': err, '表名': dataOldTable }, '异步删除旧表时发生错误。');
     });
-
     // 返回成功处理的记录数和本次创建的归档表名
     return { upsertedCount, archivedCount, deletedCount: archivedCount, archiveTableName: runSpecificArchiveTable };
   } catch (error) {
