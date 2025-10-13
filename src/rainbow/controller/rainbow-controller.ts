@@ -27,11 +27,11 @@ app.post('/rainbow/process-aid-data', routeOptions, async (request: FastifyReque
   // 1. 检查幂等性锁
   if (appCache.get(AID_PROCESS_LOCK_KEY)) {
     logger.warn('AID1 data processing is already running or was recently completed. Request rejected.');
-    throw new AppError('Processing already in progress. Please try again in 6 hours if it was successful.', { code: 429 });
+    throw new AppError('正在处理中. 请等待24小时候尝试.', { code: 429 });
   }
 
-  // 2. 立即设置锁
-  appCache.set(AID_PROCESS_LOCK_KEY, { startTime: new Date() }, 21600);
+  // 2. 立即设置锁, 24小时
+  appCache.set(AID_PROCESS_LOCK_KEY, { startTime: new Date() }, 24 * 60 * 60);
   logger.info('Acquired lock for AID1 data processing.');
 
   let tempFilePath: string | null = null;
@@ -40,7 +40,7 @@ app.post('/rainbow/process-aid-data', routeOptions, async (request: FastifyReque
     // 3. 将请求体流直接写入临时文件
     // request 对象本身就是一个可读流
     tempFilePath = path.join(os.tmpdir(), `aid-upload-${Date.now()}.csv`);
-    logger.info(`Receiving raw CSV data, streaming to temporary file: ${tempFilePath}`);
+    logger.info(`接收到CSV文件, 正在临时输入到临时文件: ${tempFilePath}`);
 
     // 使用 pipeline 来安全地处理流，并处理背压
     await pipeline(
@@ -76,7 +76,7 @@ app.post('/rainbow/process-aid-data', routeOptions, async (request: FastifyReque
     // 5. 立即返回响应给客户端
     // 告诉客户端请求已收到，正在后台处理
     return reply.code(202).send({
-      message: 'Request accepted. File processing is happening in the background.'
+      message: '正在处理请求.'
     });
 
   } catch (error: any) {

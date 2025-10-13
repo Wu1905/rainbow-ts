@@ -1,4 +1,5 @@
 import os from 'os';
+import { logger } from './logger-utils';
 
 function generateMachineId(): number {
 	const interfaces = os.networkInterfaces();
@@ -90,7 +91,11 @@ export class Snowflake {
 		let timestamp = this.currentTime();
 
 		if (timestamp < this.lastTimestamp) {
-			throw new Error(`Clock moved backwards. Refusing to generate id for ${this.lastTimestamp - timestamp} milliseconds`);
+			const offset = this.lastTimestamp - timestamp;
+			logger.warn(`检测到时钟回拨，系统将等待 ${offset} 毫秒。`);
+			while (timestamp < this.lastTimestamp) {
+				timestamp = this.currentTime();
+			}
 		}
 
 		if (timestamp === this.lastTimestamp) {
