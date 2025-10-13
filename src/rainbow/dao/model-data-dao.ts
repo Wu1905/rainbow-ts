@@ -159,39 +159,28 @@ export async function processAndSaveAidData(
     // --- 阶段二：离线构建与独立归档 ---
     log('阶段二：开始离线准备与数据归档...');
     console.time(`数据源 ${source} 的离线准备总耗时`);
-    log('阶段 2.1: 创建或使用当天的归档表...', { '归档表名': runSpecificArchiveTable });
-    // 步骤 2.1a: 以 model_data 为模板创建归档表，确保包含所有数据列和索引
-    // 使用 IF NOT EXISTS 确保同一天多次运行时不会报错
-    await daoUtils.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS "${runSpecificArchiveTable}" (LIKE model_data INCLUDING ALL);`);
-    // 步骤 2.1b: 检查并添加 archive_time 列（如果不存在的话）
-    await daoUtils.$executeRawUnsafe(`
-      ALTER TABLE "${runSpecificArchiveTable}" 
-      ADD COLUMN IF NOT EXISTS archive_time timestamp(6);
-    `);
 
-    // 步骤 2.1c: 归档数据
-    log('  - 正在归档数据到专属归档表...');
+    // 步骤 2.1: 创建本次运行的专属归档表，并归档数据
+    log('阶段 2.1: 创建或追加到当天的归档表...', { '归档表名': runSpecificArchiveTable });
+    await daoUtils.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS "${runSpecificArchiveTable}" (LIKE model_data_archive INCLUDING ALL);`);
+    
     const archivePromise = daoUtils.$executeRaw`
-      INSERT INTO ${Prisma.raw(`"${runSpecificArchiveTable}"`)} (
-        id, country, id_card, phone, name, model_type, data_value, upload_time, source, -- model_data 的所有列
-        archive_time
-      )
-      SELECT 
-        id, country, id_card, phone, name, model_type, data_value, upload_time, source, -- model_data 的所有列的值
-        NOW() -- archive_time 的值
-      FROM model_data 
-      WHERE source = ${source} AND country = ${country};
+      INSERT INTO ${Prisma.raw(`"${runSpecificArchiveTable}"`)} (id, country, id_card, phone, name, model_type, data_value, upload_time, source, archive_time)
+      SELECT id, country, id_card, phone, name, model_type, data_value, upload_time, source, NOW()
+      FROM model_data WHERE source = ${source} AND country = ${country};
     `;
     const archivedCount = await withHeartbeat(archivePromise, 30000, () => log('  - 正在从 model_data 归档数据...'));
-    log('阶段 2.1: 专属归档表数据追加/填充完毕。', { '本次归档记录数': archivedCount });
+    log('阶段 2.1: 专属归档表创建并填充完毕。', { '归档记录数': archivedCount });
 
-    // 步骤 2.2: 构建新的影子主数据表 (逻辑无变化)
+    // 步骤 2.2: 构建新的影子主数据表
     log('阶段 2.2: 开始构建新的影子主数据表...', { '影子表名': dataNewTable });
     await daoUtils.$executeRawUnsafe(`CREATE TABLE "${dataNewTable}" (LIKE model_data INCLUDING ALL);`);
+
     log('  - 正在复制不受影响的数据...');
     await withHeartbeat(daoUtils.$executeRaw`
       INSERT INTO ${Prisma.raw(`"${dataNewTable}"`)} SELECT * FROM model_data WHERE source != ${source} OR country != ${country};
     `, 30000, () => log('  - 仍在复制不受影响的数据...'));
+
     log('  - 正在从上传暂存表中合并新数据...');
     const upsertPromise = daoUtils.$executeRawUnsafe(`
       INSERT INTO "${dataNewTable}" (id, country, id_card, phone, name, model_type, data_value, upload_time, source)
